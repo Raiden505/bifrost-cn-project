@@ -7,7 +7,13 @@ import (
 	"time"
 )
 
-func StartTCPServer() {
+type TCPResult struct {
+	TotalBytes     uint64                  `json:"total_tcp_bytes"`
+	ActualDuration float64                 `json:"actual_duration_sec"`
+	Intervals      []models.RawTCPInterval `json:"tcp_intervals"`
+}
+
+func StartTCPServer(resultChan chan TCPResult) {
 	listener, err := net.Listen("tcp", ":9001")
 	if err != nil {
 		fmt.Println("An error while connecting")
@@ -50,4 +56,10 @@ func StartTCPServer() {
 
 	actualDuration := time.Since(start).Seconds()
 	fmt.Printf("TCP Done! Total Bytes: %d | Duration %.2fs | Intervals: %d\n", totalBytes, actualDuration, len(intervals))
+
+	resultChan <- TCPResult{
+		TotalBytes:     totalBytes,
+		ActualDuration: actualDuration,
+		Intervals:      intervals,
+	}
 }
