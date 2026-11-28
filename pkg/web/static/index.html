@@ -3,128 +3,266 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bifrost</title>
+<meta name="theme-color" content="#16202a">
+<title>Bifrost — Network diagnostics</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500&display=swap" rel="stylesheet">
-<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <style>
-  html, body { min-height: 100%; }
-  body { background-color: #557b82; color: #fff; }
+  :root {
+    --bg: #16202a;
+    --surface: #1b2732;
+    --surface-2: #213040;
+    --text: #e8edf0;
+    --text-2: #b4bec6;
+    --muted: #7d8a95;
+    --line: rgba(232, 237, 240, 0.08);
+    --line-strong: rgba(232, 237, 240, 0.16);
 
-  /* Readable dark panels (replaces the washed-out bg-white/10 boxes) */
-  .bf-panel {
-    background: rgba(12, 32, 40, 0.72);
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
+    /* The spectrum: used only for the header rule, severity, and chart accents */
+    --red: #e5484d;
+    --amber: #f0a43a;
+    --green: #3fb37f;
+    --blue: #4a9eff;
+    --violet: #7b61ff;
+
+    --serif: "Fraunces", Georgia, serif;
+    --sans: "Inter", ui-sans-serif, system-ui, sans-serif;
   }
 
-  /* From Uiverse.io by liyaxu123 - https://uiverse.io/liyaxu123/warm-eel-62
-     MIT License, Copyright (c) liyaxu123 (????)
-     Adapted: scoped with the bf- prefix, full-width, and the label also floats for
-     selects and for any non-empty field (:placeholder-shown) instead of :valid. */
-  .bf-field { position: relative; margin: 30px 0 0; width: 100%; }
-  .bf-field input,
-  .bf-field select {
-    background-color: transparent;
-    border: 0;
-    border-bottom: 2px #fff solid;
-    border-radius: 0;
-    display: block;
-    width: 100%;
-    padding: 15px 0;
-    font-size: 18px;
-    color: #fff;
-    appearance: none;
-    -webkit-appearance: none;
-    -moz-appearance: textfield;
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { min-height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11" 1, "ss01" 1;
   }
-  .bf-field input::-webkit-outer-spin-button,
-  .bf-field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-  .bf-field input::placeholder { color: transparent; }
-  .bf-field select { cursor: pointer; padding-right: 24px; }
-  .bf-field select option { color: #111; background: #fff; }
-  .bf-field .bf-arrow {
-    position: absolute; right: 2px; bottom: 22px; width: 8px; height: 8px;
-    border-right: 2px solid #fff; border-bottom: 2px solid #fff;
-    transform: rotate(45deg); pointer-events: none;
-  }
-  .bf-field input:focus,
-  .bf-field select:focus,
-  .bf-field input:not(:placeholder-shown),
-  .bf-field select {
-    outline: 0;
-    border-bottom-color: lightblue;
-  }
-  .bf-field input:focus-visible,
-  .bf-field select:focus-visible { border-bottom-color: #fff; }
-  .bf-field label {
-    position: absolute; top: 15px; left: 0; pointer-events: none;
-  }
-  .bf-field label span {
-    display: inline-block; font-size: 18px; min-width: 5px; color: #fff;
-    transition: 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-  }
-  .bf-field input:focus + label span,
-  .bf-field input:not(:placeholder-shown) + label span,
-  .bf-field select + label span {
-    color: lightblue;
-    transform: translateY(-30px);
-  }
-  .bf-field input:disabled, .bf-field select:disabled { opacity: .6; }
+  .hidden { display: none !important; }
+  .num, .tabular { font-variant-numeric: tabular-nums; }
+  button, input, select { font: inherit; color: inherit; }
 
-  /* From Uiverse.io by kennyotsu - https://uiverse.io/kennyotsu/fresh-lizard-20
-     MIT License, Copyright (c) kennyotsu (kotsu)
-     Adapted: scoped with the bf- prefix, shown as a full-screen gradient overlay. */
+  .shell { max-width: 1200px; margin: 0 auto; padding: 0 32px 72px; }
+
+  /* ---------- Header ---------- */
+  .masthead {
+    display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+    gap: 24px; padding: 56px 0 28px;
+  }
+  .masthead h1 {
+    margin: 0; font-family: var(--serif); font-weight: 300;
+    font-size: clamp(40px, 5.4vw, 64px); line-height: 0.95; letter-spacing: -0.02em;
+    font-variation-settings: "opsz" 144;
+  }
+  .masthead-sub { margin: 12px 0 0; color: var(--text-2); max-width: 52ch; }
+  .masthead-meta {
+    display: grid; grid-template-columns: auto auto; gap: 6px 20px;
+    font-size: 12px; color: var(--muted); margin: 0;
+  }
+  .masthead-meta dt { margin: 0; }
+  .masthead-meta dd { margin: 0; color: var(--text-2); text-align: right; }
+
+  .spectrum {
+    height: 3px; border: 0; margin: 0;
+    background: linear-gradient(90deg, var(--red) 0%, var(--amber) 25%, var(--green) 50%, var(--blue) 75%, var(--violet) 100%);
+  }
+
+  /* ---------- Layout ---------- */
+  .layout { display: grid; grid-template-columns: 1fr; gap: 32px; padding-top: 40px; }
+  @media (min-width: 980px) {
+    .layout { grid-template-columns: 320px 1fr; gap: 48px; }
+    .controls { position: sticky; top: 28px; align-self: start; }
+  }
+
+  .section-label {
+    margin: 0 0 18px; font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  /* ---------- Controls ---------- */
+  .field { display: grid; gap: 8px; margin-bottom: 18px; }
+  .field label { font-size: 12px; font-weight: 500; color: var(--text-2); display: flex; justify-content: space-between; }
+  .field label small { font-size: 12px; color: var(--muted); font-weight: 400; }
+  .field input, .field select {
+    width: 100%; height: 42px; padding: 0 12px;
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px;
+    font-size: 14px; font-variant-numeric: tabular-nums;
+    transition: border-color .15s, background .15s;
+    appearance: none; -webkit-appearance: none; -moz-appearance: textfield;
+  }
+  .field input::-webkit-outer-spin-button,
+  .field input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .field input:hover, .field select:hover { border-color: rgba(232, 237, 240, 0.28); }
+  .field input:focus-visible, .field select:focus-visible {
+    outline: none; border-color: var(--text); background: var(--surface-2);
+  }
+  .field input:disabled, .field select:disabled { opacity: .5; }
+  .select-wrap { position: relative; }
+  .select-wrap select { padding-right: 34px; cursor: pointer; }
+  .select-wrap select option { background: var(--bg); color: var(--text); }
+  .select-wrap::after {
+    content: ""; position: absolute; right: 14px; top: 50%; width: 6px; height: 6px;
+    border-right: 1.5px solid var(--text-2); border-bottom: 1.5px solid var(--text-2);
+    transform: translateY(-70%) rotate(45deg); pointer-events: none;
+  }
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .toggle {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
+    padding: 16px 0; margin: 6px 0 22px;
+    border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .toggle-text { display: grid; gap: 2px; }
+  .toggle-text strong { font-size: 13px; font-weight: 500; }
+  .toggle-text span { font-size: 12px; color: var(--muted); }
+  .switch { position: relative; flex: none; width: 34px; height: 20px; margin-top: 1px; }
+  .switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .switch span {
+    position: absolute; inset: 0; border-radius: 20px; background: var(--surface-2);
+    border: 1px solid var(--line-strong); transition: background .2s; pointer-events: none;
+  }
+  .switch span::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s;
+  }
+  .switch input:checked + span { background: var(--text); border-color: var(--text); }
+  .switch input:checked + span::after { transform: translateX(14px); background: var(--bg); }
+  .switch input:focus-visible + span { outline: 2px solid var(--text); outline-offset: 3px; }
+
+  .actions { display: grid; gap: 10px; }
+  .btn {
+    height: 44px; border-radius: 6px; cursor: pointer; font-size: 14px; font-weight: 500;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s, color .15s, border-color .15s;
+  }
+  .btn:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+  .btn:disabled { cursor: not-allowed; opacity: .4; }
+  .btn-primary { background: var(--text); color: var(--bg); border: 1px solid var(--text); }
+  .btn-primary:hover:not(:disabled) { background: #ffffff; }
+  .btn-ghost { background: transparent; border: 1px solid var(--line-strong); color: var(--text); }
+  .btn-ghost:hover:not(:disabled) { background: var(--surface); border-color: rgba(232, 237, 240, 0.28); }
+
+  .error {
+    margin: 16px 0 0; padding: 10px 12px; font-size: 13px; border-radius: 6px;
+    color: var(--text); background: rgba(229, 72, 77, 0.08);
+    border: 1px solid rgba(229, 72, 77, 0.35); word-break: break-word;
+  }
+
+  /* ---------- Empty state ---------- */
+  .empty {
+    border: 1px dashed var(--line-strong); border-radius: 10px; min-height: 420px;
+    display: grid; place-content: center; text-align: center; padding: 40px 24px;
+    color: var(--muted);
+  }
+  .empty-title { color: var(--text); font-weight: 500; font-size: 15px; margin: 0 0 4px; }
+  .empty p { margin: 0; }
+  .empty-list {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none;
+  }
+  .empty-list li {
+    font-size: 12px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--line-strong); color: var(--text-2);
+  }
+
+  /* ---------- Results ---------- */
+  .results > * + * { margin-top: 20px; }
+
+  .verdict {
+    --tone: var(--amber);
+    position: relative; padding: 24px 26px 24px 30px; border-radius: 10px; overflow: hidden;
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .verdict::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--tone); }
+  .verdict.is-healthy { --tone: var(--green); }
+  .verdict.is-warning { --tone: var(--amber); }
+  .verdict.is-critical { --tone: var(--red); }
+  .verdict-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--tone);
+  }
+  .verdict-tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--tone); }
+  .verdict h2 { margin: 10px 0 6px; font-size: 22px; font-weight: 500; letter-spacing: -0.015em; line-height: 1.25; }
+  .verdict p { margin: 0; color: var(--text-2); max-width: 70ch; }
+  .verdict ul { margin: 18px 0 0; padding: 16px 0 0; list-style: none; border-top: 1px solid var(--line); display: grid; gap: 8px; }
+  .verdict li { position: relative; padding-left: 18px; color: var(--text-2); }
+  .verdict li::before { content: ""; position: absolute; left: 2px; top: 0.7em; width: 6px; height: 1px; background: var(--muted); }
+  .verdict ul:empty { display: none; }
+
+  .metrics {
+    display: grid; grid-template-columns: 1fr; gap: 1px;
+    background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+  }
+  @media (min-width: 560px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  @media (min-width: 1180px) { .metrics { grid-template-columns: repeat(4, 1fr); } }
+  .metric { background: var(--surface); padding: 20px; display: grid; align-content: start; }
+  .metric-label { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-2); }
+  .metric-label code { font-family: var(--sans); font-size: 11px; color: var(--muted); }
+  .metric-value { margin: 18px 0 0; display: flex; align-items: baseline; gap: 6px; }
+  .metric-value .num { font-size: 34px; font-weight: 500; letter-spacing: -0.03em; line-height: 1; }
+  .metric-value .unit { font-size: 13px; color: var(--muted); }
+  .metric-sub { margin: 16px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .charts { display: grid; grid-template-columns: 1fr; gap: 20px; }
+  @media (min-width: 1180px) { .charts { grid-template-columns: 1fr 1fr; } }
+  .chart { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; }
+  .chart h3 { margin: 0 0 16px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .chart h3 i { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .chart h3 small { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; }
+  .chart-box { position: relative; height: 270px; }
+
+  .timestamp { font-size: 12px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+
+  /* ---------- Loading overlay (adapted from Uiverse.io by kennyotsu, MIT) ---------- */
   .bf-overlay {
     display: none; position: fixed; inset: 0; z-index: 50;
-    align-items: center; justify-content: center;
-    background: linear-gradient(135deg, #30506b, #79b1bb);
+    align-items: center; justify-content: center; flex-direction: column; gap: 20px;
+    background: rgba(22, 32, 42, 0.92);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
   }
   .bf-overlay.on { display: flex; }
   .bf-card {
-    --bg-color: #111;
-    background-color: var(--bg-color);
-    padding: 1rem 2rem;
-    border-radius: 1.25rem;
+    --bg-color: var(--surface);
+    background: var(--bg-color); padding: 14px 26px; border-radius: 10px;
+    border: 1px solid var(--line-strong);
   }
-  .bf-loader {
-    color: rgb(124, 124, 124);
-    font-family: "Poppins", sans-serif;
-    font-weight: 500;
-    font-size: 25px;
-    box-sizing: content-box;
-    height: 40px;
-    padding: 10px 10px;
-    display: flex;
-    border-radius: 8px;
-  }
+  .bf-loader { color: var(--muted); font-size: 20px; height: 32px; padding: 6px 4px; display: flex; box-sizing: content-box; }
+  .bf-loader p { margin: 0; }
   .bf-words { overflow: hidden; position: relative; }
   .bf-words::after {
-    content: "";
-    position: absolute;
-    inset: 0;
+    content: ""; position: absolute; inset: 0; z-index: 20;
     background: linear-gradient(var(--bg-color) 10%, transparent 30%, transparent 70%, var(--bg-color) 90%);
-    z-index: 20;
   }
-  .bf-word {
-    display: block; height: 100%; padding-left: 6px; color: #956afa;
-    animation: bf-spin 4s infinite;
-  }
+  .bf-word { display: block; height: 100%; padding-left: 8px; color: var(--text); animation: bf-spin 4s infinite; }
+  .bf-overlay-note { margin: 0; font-size: 12px; color: var(--muted); }
+  .bf-progress { width: 200px; height: 1px; background: var(--line-strong); overflow: hidden; }
+  .bf-progress::after { content: ""; display: block; height: 100%; width: 35%; background: var(--text); animation: bf-scan 1.4s ease-in-out infinite; }
+  @keyframes bf-scan { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
   @keyframes bf-spin {
-    10% { transform: translateY(-102%); }
-    25% { transform: translateY(-100%); }
-    35% { transform: translateY(-202%); }
-    50% { transform: translateY(-200%); }
-    60% { transform: translateY(-302%); }
-    75% { transform: translateY(-300%); }
-    85% { transform: translateY(-402%); }
-    100% { transform: translateY(-400%); }
+    10% { transform: translateY(-102%); } 25% { transform: translateY(-100%); }
+    35% { transform: translateY(-202%); } 50% { transform: translateY(-200%); }
+    60% { transform: translateY(-302%); } 75% { transform: translateY(-300%); }
+    85% { transform: translateY(-402%); } 100% { transform: translateY(-400%); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .bf-field label span { transition: none; }
+    .bf-word, .bf-progress::after { animation: none; }
+    * { transition: none !important; }
+  }
+
+  footer {
+    margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line);
+    display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    font-size: 12px; color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .shell { padding: 0 20px 56px; }
+    .masthead { padding-top: 40px; }
+    .masthead-meta { display: none; }
   }
 </style>
 </head>
@@ -134,7 +272,7 @@
 <div id="loading" class="bf-overlay" role="status" aria-live="polite" aria-label="Running diagnostic test">
   <div class="bf-card">
     <div class="bf-loader">
-      <p>running</p>
+      <p>measuring</p>
       <div class="bf-words">
         <span class="bf-word">latency</span>
         <span class="bf-word">jitter</span>
@@ -144,107 +282,141 @@
       </div>
     </div>
   </div>
+  <div class="bf-progress" aria-hidden="true"></div>
+  <p class="bf-overlay-note">Probing the link. Keep this tab open.</p>
 </div>
 
-<main class="max-w-6xl mx-auto p-6 space-y-8">
-
-  <h1 class="text-2xl font-semibold">Bifrost network diagnostics</h1>
-
-  <!-- Controls -->
-  <section class="bf-panel rounded-lg p-6">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-2">
-      <div class="bf-field">
-        <input id="server_ip" type="text" value="10.0.0.2" placeholder=" " autocomplete="off" required>
-        <label for="server_ip" data-label="Server IP"></label>
-      </div>
-      <div class="bf-field">
-        <input id="duration" type="number" min="1" max="60" value="5" placeholder=" " required>
-        <label for="duration" data-label="Duration (s)"></label>
-      </div>
-      <div class="bf-field">
-        <input id="capacity" type="number" min="1" value="100" placeholder=" " required>
-        <label for="capacity" data-label="Capacity (Mbps)"></label>
-      </div>
-      <div class="bf-field">
-        <select id="impairment">
-          <option value="none">None (baseline)</option>
-          <option value="rate10">10 Mbps cap</option>
-          <option value="delay50">50 ms delay</option>
-          <option value="loss3">3% packet loss</option>
-          <option value="congestion">Congestion</option>
-          <option value="bufferbloat">Bufferbloat</option>
-        </select>
-        <label for="impairment" data-label="Network impairment"></label>
-        <span class="bf-arrow" aria-hidden="true"></span>
-      </div>
+<div class="shell">
+  <header class="masthead">
+    <div>
+      <h1>Bifrost</h1>
+      <p class="masthead-sub">Network diagnostics. Goodput and latency probes against a target host, with a plain-language reading of what the link is doing.</p>
     </div>
+    <dl class="masthead-meta tabular">
+      <dt>Probe interval</dt><dd>20 ms</dd>
+      <dt>Jitter model</dt><dd>RFC 3550</dd>
+      <dt>Endpoint</dt><dd>POST /api/run</dd>
+    </dl>
+  </header>
+  <hr class="spectrum" aria-hidden="true">
 
-    <label class="flex items-center gap-2 text-sm mt-6 cursor-pointer w-fit">
-      <input id="bufferbloat" type="checkbox" class="h-4 w-4 accent-sky-200">
-      Bufferbloat mode (idle vs loaded)
-    </label>
+  <main class="layout">
+    <!-- Controls -->
+    <section class="controls" aria-labelledby="params-heading">
+      <h2 class="section-label" id="params-heading">Parameters</h2>
 
-    <div class="flex gap-3 mt-6">
-      <button id="run" type="button"
-              class="bg-slate-900 text-white text-sm px-4 py-2 rounded hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed">
-        Run diagnostic test
-      </button>
-      <button id="download" type="button" disabled
-              class="border border-white/40 text-sm px-4 py-2 rounded hover:bg-white/10 disabled:opacity-50 disabled:cursor-not-allowed">
-        Download JSON
-      </button>
-    </div>
-    <p id="error" class="hidden mt-3 text-sm text-rose-200 bg-rose-900/40 rounded px-3 py-2"></p>
-  </section>
+      <div class="field">
+        <label for="server_ip">Server IP <small>target</small></label>
+        <input id="server_ip" type="text" value="10.0.0.2" placeholder="10.0.0.2" autocomplete="off" spellcheck="false" required>
+      </div>
 
-  <p id="empty" class="text-sm text-slate-200">No results yet. Run a test to see the report.</p>
+      <div class="row-2">
+        <div class="field">
+          <label for="duration">Duration <small>s</small></label>
+          <input id="duration" type="number" min="1" max="60" value="5" inputmode="numeric" required>
+        </div>
+        <div class="field">
+          <label for="capacity">Capacity <small>Mbps</small></label>
+          <input id="capacity" type="number" min="1" value="100" inputmode="decimal" required>
+        </div>
+      </div>
 
-  <!-- Results, hidden until the first report arrives -->
-  <div id="results" class="hidden space-y-6">
+      <div class="field">
+        <label for="impairment">Network impairment <small>preset</small></label>
+        <div class="select-wrap">
+          <select id="impairment">
+            <option value="none">None (baseline)</option>
+            <option value="rate10">10 Mbps cap</option>
+            <option value="delay50">50 ms delay</option>
+            <option value="loss3">3% packet loss</option>
+            <option value="congestion">Congestion</option>
+            <option value="bufferbloat">Bufferbloat</option>
+          </select>
+        </div>
+      </div>
 
-    <section id="banner" class="rounded-lg border-l-4 p-5">
-      <h2 id="condition" class="text-lg font-semibold"></h2>
-      <p id="summary" class="mt-1 text-sm"></p>
-      <ul id="explanations" class="mt-3 list-disc pl-5 space-y-1 text-sm"></ul>
+      <label class="toggle" for="bufferbloat">
+        <span class="toggle-text">
+          <strong>Bufferbloat mode</strong>
+          <span>Compare idle and loaded latency</span>
+        </span>
+        <span class="switch">
+          <input id="bufferbloat" type="checkbox" role="switch">
+          <span aria-hidden="true"></span>
+        </span>
+      </label>
+
+      <div class="actions">
+        <button id="run" type="button" class="btn btn-primary">Run diagnostic test</button>
+        <button id="download" type="button" class="btn btn-ghost" disabled>Download JSON</button>
+      </div>
+      <p id="error" class="error hidden" role="alert"></p>
     </section>
 
-    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <div class="bf-panel rounded-lg p-4">
-        <p class="text-xs text-slate-200">Application goodput</p>
-        <p class="text-2xl font-semibold mt-1"><span id="goodput">-</span> <span class="text-sm font-normal text-slate-200">Mbps</span></p>
-        <p id="goodput_sub" class="text-xs text-slate-200 mt-2"></p>
+    <section aria-labelledby="report-heading">
+      <h2 class="section-label" id="report-heading">Report</h2>
+
+      <div id="empty" class="empty">
+        <p class="empty-title">No results yet</p>
+        <p>Run a test to see the report.</p>
+        <ul class="empty-list" aria-label="Measured metrics">
+          <li>Goodput</li><li>Round-trip time</li><li>Jitter</li><li>Loss</li>
+        </ul>
       </div>
-      <div class="bf-panel rounded-lg p-4">
-        <p class="text-xs text-slate-200">Round-trip time (mean)</p>
-        <p class="text-2xl font-semibold mt-1"><span id="rtt">-</span> <span class="text-sm font-normal text-slate-200">ms</span></p>
-        <p id="rtt_sub" class="text-xs text-slate-200 mt-2"></p>
-      </div>
-      <div class="bf-panel rounded-lg p-4">
-        <p class="text-xs text-slate-200">Jitter (RFC 3550)</p>
-        <p class="text-2xl font-semibold mt-1"><span id="jitter">-</span> <span class="text-sm font-normal text-slate-200">ms</span></p>
-        <p id="jitter_sub" class="text-xs text-slate-200 mt-2"></p>
-      </div>
-      <div class="bf-panel rounded-lg p-4">
-        <p class="text-xs text-slate-200">UDP probe loss</p>
-        <p class="text-2xl font-semibold mt-1"><span id="loss">-</span> <span class="text-sm font-normal text-slate-200">%</span></p>
-        <p id="loss_sub" class="text-xs text-slate-200 mt-2"></p>
+
+      <!-- Results, hidden until the first report arrives -->
+      <div id="results" class="results hidden">
+
+        <section id="banner" class="verdict is-warning">
+          <span class="verdict-tag" id="severity_tag">Diagnosis</span>
+          <h2 id="condition"></h2>
+          <p id="summary"></p>
+          <ul id="explanations"></ul>
+        </section>
+
+        <section class="metrics" aria-label="Key metrics">
+          <div class="metric">
+            <p class="metric-label"><span>Application goodput</span><code>TCP</code></p>
+            <p class="metric-value"><span id="goodput" class="num">-</span><span class="unit">Mbps</span></p>
+            <p id="goodput_sub" class="metric-sub"></p>
+          </div>
+          <div class="metric">
+            <p class="metric-label"><span>Round-trip time</span><code>mean</code></p>
+            <p class="metric-value"><span id="rtt" class="num">-</span><span class="unit">ms</span></p>
+            <p id="rtt_sub" class="metric-sub"></p>
+          </div>
+          <div class="metric">
+            <p class="metric-label"><span>Jitter</span><code>RFC 3550</code></p>
+            <p class="metric-value"><span id="jitter" class="num">-</span><span class="unit">ms</span></p>
+            <p id="jitter_sub" class="metric-sub"></p>
+          </div>
+          <div class="metric">
+            <p class="metric-label"><span>Probe loss</span><code>UDP</code></p>
+            <p class="metric-value"><span id="loss" class="num">-</span><span class="unit">%</span></p>
+            <p id="loss_sub" class="metric-sub"></p>
+          </div>
+        </section>
+
+        <section class="charts">
+          <div class="chart" style="--accent: var(--blue)">
+            <h3><i aria-hidden="true"></i>RTT per probe <small>ms</small></h3>
+            <div class="chart-box"><canvas id="rttChart" role="img" aria-label="Round-trip time for each UDP probe"></canvas></div>
+          </div>
+          <div class="chart" style="--accent: var(--violet)">
+            <h3><i aria-hidden="true"></i>TCP goodput over time <small>Mbps</small></h3>
+            <div class="chart-box"><canvas id="tcpChart" role="img" aria-label="TCP goodput over elapsed time"></canvas></div>
+          </div>
+        </section>
+
+        <p id="timestamp" class="timestamp"></p>
       </div>
     </section>
+  </main>
 
-    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="bf-panel rounded-lg p-4">
-        <h3 class="text-sm font-medium mb-2">RTT per probe (ms)</h3>
-        <div class="relative h-64"><canvas id="rttChart"></canvas></div>
-      </div>
-      <div class="bf-panel rounded-lg p-4">
-        <h3 class="text-sm font-medium mb-2">TCP goodput over time (Mbps)</h3>
-        <div class="relative h-64"><canvas id="tcpChart"></canvas></div>
-      </div>
-    </section>
-
-    <p id="timestamp" class="text-xs text-slate-300"></p>
-  </div>
-</main>
+  <footer>
+    <span>Results are point-in-time measurements.</span>
+  </footer>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -257,25 +429,34 @@ let lastReport = null;
 let rttChart = null;
 let tcpChart = null;
 
-// Chart.js defaults tuned for the dark panels
-Chart.defaults.color = "#f1f5f9";
-Chart.defaults.borderColor = "rgba(255, 255, 255, 0.2)";
+const TEXT = "#e8edf0";
+const MUTED = "#7d8a95";
+const SURFACE = "#1b2732";
+const BLUE = "#4a9eff";
+const VIOLET = "#7b61ff";
+const GRID = "rgba(232, 237, 240, 0.07)";
+
+Chart.defaults.color = MUTED;
+Chart.defaults.borderColor = GRID;
+Chart.defaults.font.family = '"Inter", ui-sans-serif, system-ui, sans-serif';
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.tooltip.backgroundColor = "#0f171f";
+Chart.defaults.plugins.tooltip.borderColor = "rgba(232, 237, 240, 0.16)";
+Chart.defaults.plugins.tooltip.borderWidth = 1;
+Chart.defaults.plugins.tooltip.titleColor = TEXT;
+Chart.defaults.plugins.tooltip.bodyColor = "#b4bec6";
+Chart.defaults.plugins.tooltip.cornerRadius = 6;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.legend.labels.boxWidth = 7;
+Chart.defaults.plugins.legend.labels.boxHeight = 7;
+Chart.defaults.plugins.legend.labels.usePointStyle = true;
 
 const BANNER_STYLES = {
-  healthy:  "bg-emerald-950/85 border-emerald-400 text-white",
-  warning:  "bg-amber-950/85 border-amber-400 text-white",
-  critical: "bg-rose-950/85 border-rose-400 text-white",
+  healthy:  "is-healthy",
+  warning:  "is-warning",
+  critical: "is-critical",
 };
-
-// Builds the per-letter spans for the floating labels (staggered 50ms per letter).
-document.querySelectorAll(".bf-field label[data-label]").forEach((label) => {
-  [...label.dataset.label].forEach((ch, i) => {
-    const span = document.createElement("span");
-    span.style.transitionDelay = i * 50 + "ms";
-    span.textContent = ch === " " ? "\u00A0" : ch;
-    label.appendChild(span);
-  });
-});
+const SEVERITY_LABELS = { healthy: "Healthy", warning: "Warning", critical: "Critical" };
 
 // Formats a number, or shows "-" if the value is missing.
 function fmt(v, digits = 1) {
@@ -353,7 +534,8 @@ function render(report) {
 
   // Verdict banner
   const style = BANNER_STYLES[diag.severity] || BANNER_STYLES.warning;
-  $("banner").className = "rounded-lg border-l-4 p-5 " + style;
+  $("banner").className = "verdict " + style;
+  $("severity_tag").textContent = SEVERITY_LABELS[diag.severity] || "Diagnosis";
   $("condition").textContent = diag.condition || "No diagnosis";
   $("summary").textContent = diag.summary || "";
   const list = $("explanations");
@@ -367,24 +549,24 @@ function render(report) {
   // Metric cards
   $("goodput").textContent = fmt(stats.goodput_mbps);
   $("goodput_sub").textContent =
-    "Utilization: " + fmt(stats.capacity_utilization_pct) + "% | Header overhead: ~" +
+    "Utilization " + fmt(stats.capacity_utilization_pct) + "%  ·  Overhead ~" +
     fmt(stats.estimated_overhead_pct) + "%";
 
   $("rtt").textContent = fmt(stats.rtt_mean_ms, 2);
   $("rtt_sub").textContent =
-    "Min: " + fmt(stats.rtt_min_ms, 2) + " | P95: " + fmt(stats.rtt_p95_ms, 2) +
-    " | Max: " + fmt(stats.rtt_max_ms, 2);
+    "Min " + fmt(stats.rtt_min_ms, 2) + "  ·  P95 " + fmt(stats.rtt_p95_ms, 2) +
+    "  ·  Max " + fmt(stats.rtt_max_ms, 2);
 
   $("jitter").textContent = fmt(stats.jitter_rfc3550_ms, 2);
   $("jitter_sub").textContent = cfg.bufferbloat_mode
-    ? "Queue inflation: +" + fmt(stats.queueing_inflation_ms, 2) + " ms"
-    : "StdDev: " + fmt(stats.rtt_stddev_ms, 2) + " ms";
+    ? "Queue inflation +" + fmt(stats.queueing_inflation_ms, 2) + " ms"
+    : "Std dev " + fmt(stats.rtt_stddev_ms, 2) + " ms";
 
   $("loss").textContent = fmt(stats.probe_loss_pct, 2);
   $("loss_sub").textContent =
-    "Received: " + (stats.probes_received ?? "-") + " / " + (stats.probes_sent ?? "-") + " probes";
+    "Received " + (stats.probes_received ?? "-") + " / " + (stats.probes_sent ?? "-") + " probes";
 
-  $("timestamp").textContent = report.timestamp ? "Report time: " + report.timestamp : "";
+  $("timestamp").textContent = report.timestamp ? "Report time  " + report.timestamp : "";
 
   drawRttChart(raw.udp_samples || []);
   drawTcpChart(raw.tcp_intervals || []);
@@ -399,19 +581,20 @@ function drawRttChart(samples) {
 
   const points = (label, data, color, extra) => Object.assign({
     label, data, showLine: false,
-    borderColor: color, backgroundColor: color, pointRadius: 3,
+    borderColor: color, backgroundColor: color, pointRadius: 2.25, pointHoverRadius: 5,
   }, extra || {});
 
+  // One accent (blue); idle and lost stay neutral so the chart reads as a single hue.
   const datasets = [
     {
       label: "Trend",
       data: received.map((s) => ({ x: s.seq_num, y: s.rtt_ms })),
-      borderColor: "rgba(255, 255, 255, 0.35)", borderWidth: 1, pointRadius: 0,
+      borderColor: "rgba(74, 158, 255, 0.28)", borderWidth: 1, pointRadius: 0,
     },
-    points("Normal", byPhase("normal"), "#e2e8f0"),
-    points("Idle", byPhase("idle"), "#7dd3fc"),
-    points("Loaded", byPhase("loaded"), "#fdba74"),
-    points("Lost", lost, "#fda4af", { pointStyle: "crossRot", pointRadius: 6, borderWidth: 2 }),
+    points("Normal", byPhase("normal"), BLUE),
+    points("Idle", byPhase("idle"), MUTED),
+    points("Loaded", byPhase("loaded"), BLUE),
+    points("Lost", lost, TEXT, { pointStyle: "crossRot", pointRadius: 5, borderWidth: 1.5 }),
   ];
 
   if (rttChart) rttChart.destroy();
@@ -422,11 +605,12 @@ function drawRttChart(samples) {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { type: "linear", title: { display: true, text: "Probe number" } },
-        y: { beginAtZero: true, title: { display: true, text: "RTT (ms)" } },
+        x: { type: "linear", title: { display: true, text: "Probe #" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: "RTT (ms)" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
       },
       plugins: {
         legend: {
+          align: "end",
           labels: {
             filter: (item, data) =>
               item.text !== "Trend" && data.datasets[item.datasetIndex].data.length > 0,
@@ -445,19 +629,23 @@ function drawTcpChart(intervals) {
       datasets: [{
         label: "Goodput (Mbps)",
         data: intervals.map((i) => ({ x: i.elapsed_sec, y: i.goodput_mbps })),
-        borderColor: "#ffffff",
-        backgroundColor: "rgba(255, 255, 255, 0.15)",
+        borderColor: VIOLET,
+        borderWidth: 1.75,
+        backgroundColor: "rgba(123, 97, 255, 0.10)",
         fill: true,
-        tension: 0.2,
-        pointRadius: 3,
+        tension: 0.25,
+        pointRadius: 2.5,
+        pointBackgroundColor: SURFACE,
+        pointBorderColor: VIOLET,
+        pointHoverRadius: 5,
       }],
     },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       scales: {
-        x: { type: "linear", title: { display: true, text: "Elapsed (s)" } },
-        y: { beginAtZero: true, title: { display: true, text: "Mbps" } },
+        x: { type: "linear", title: { display: true, text: "Elapsed (s)" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
+        y: { beginAtZero: true, title: { display: true, text: "Mbps" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
       },
       plugins: { legend: { display: false } },
     },
@@ -482,3 +670,4 @@ $("download").addEventListener("click", downloadReport);
 </script>
 </body>
 </html>
+
