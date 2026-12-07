@@ -7,49 +7,95 @@ import (
 	"fmt"
 	"net"
 	"sync"
+	"time"
 )
 
-func RunControlClient(cfg models.TestConfig) {
-	ctrlConn, err := net.Dial("tcp", cfg.ServerIP+":9000")
+// RunClientTest executes the control handshake, UDP probes, and TCP goodput test against the server.
+func RunClientTest(cfg models.TestConfig) (models.RawTestOutput, error) {
+	if cfg.ServerIP == "" {
+		cfg.ServerIP = "10.0.0.2"
+	}
+	if cfg.DurationSec <= 0 {
+		cfg.DurationSec = 5
+	}
+	if cfg.ProbeIntervalMs <= 0 {
+		cfg.ProbeIntervalMs = 20
+	}
+
+	ctrlConn, err := net.DialTimeout("tcp", cfg.ServerIP+":9000", 5*time.Second)
 	if err != nil {
-		fmt.Println("Error while making tcp connection")
-		return
+		return models.RawTestOutput{}, fmt.Errorf("failed to connect to control server %s:9000: %w", cfg.ServerIP, err)
 	}
 	defer ctrlConn.Close()
 
-	json.NewEncoder(ctrlConn).Encode(cfg)
-	reader := bufio.NewReader(ctrlConn)
-	_, readerErr := reader.ReadString('\n')
-	if readerErr != nil {
-		fmt.Println("error in reader")
-		return
+	if err := json.NewEncoder(ctrlConn).Encode(cfg); err != nil {
+		return models.RawTestOutput{}, fmt.Errorf("failed to send test config: %w", err)
 	}
 
-	var udpResult []models.RawProbeSample
-	var baselineUDPResult []models.RawProbeSample
+	reader := bufio.NewReader(ctrlConn)
+	if _, err := reader.ReadString('\n'); err != nil {
+		return models.RawTestOutput{}, fmt.Errorf("failed waiting for server READY: %w", err)
+	}
+
+	var udpSamples []models.RawProbeSample
+	var tcpErr error
+
 	if !cfg.BufferbloatMode {
-		//Standard mode
-		udpResult = RunUDPProbe(cfg.ServerIP, cfg.DurationSec, cfg.ProbeIntervalMs, "normal")
-		RunTCPClient(cfg.ServerIP, cfg.DurationSec)
+		udpSamples = RunUDPProbe(cfg.ServerIP, cfg.DurationSec, cfg.ProbeIntervalMs, "normal")
+		tcpErr = RunTCPClient(cfg.ServerIP, cfg.DurationSec)
 	} else {
-		baselineUDPResult = RunUDPProbe(cfg.ServerIP, 3, cfg.ProbeIntervalMs, "idle")
+		idleSamples := RunUDPProbe(cfg.ServerIP, 3, cfg.ProbeIntervalMs, "idle")
+		var loadedSamples []models.RawProbeSample
 		var wg sync.WaitGroup
 		wg.Add(2)
 		go func() {
 			defer wg.Done()
-			udpResult = RunUDPProbe(cfg.ServerIP, cfg.DurationSec, cfg.ProbeIntervalMs, "loaded")
+			loadedSamples = RunUDPProbe(cfg.ServerIP, cfg.DurationSec, cfg.ProbeIntervalMs, "loaded")
 		}()
 		go func() {
 			defer wg.Done()
-			RunTCPClient(cfg.ServerIP, cfg.DurationSec)
+			tcpErr = RunTCPClient(cfg.ServerIP, cfg.DurationSec)
 		}()
 		wg.Wait()
+
+		offset := uint64(len(idleSamples))
+		for i := range loadedSamples {
+			loadedSamples[i].SeqNum += offset
+		}
+		udpSamples = make([]models.RawProbeSample, 0, len(idleSamples)+len(loadedSamples))
+		udpSamples = append(udpSamples, idleSamples...)
+		udpSamples = append(udpSamples, loadedSamples...)
 	}
 
-	ctrlConn.Write([]byte("GET_RESULTS\n"))
+	if tcpErr != nil {
+		return models.RawTestOutput{}, fmt.Errorf("tcp goodput test failed: %w", tcpErr)
+	}
+
+	if _, err := ctrlConn.Write([]byte("GET_RESULTS\n")); err != nil {
+		return models.RawTestOutput{}, fmt.Errorf("failed to request TCP results: %w", err)
+	}
+
+	line, err := reader.ReadBytes('\n')
+	if err != nil {
+		return models.RawTestOutput{}, fmt.Errorf("failed reading TCP results: %w", err)
+	}
+
 	var tcpRes TCPResult
-	json.NewDecoder(reader).Decode(&tcpRes)
+	if err := json.Unmarshal(line, &tcpRes); err != nil {
+		return models.RawTestOutput{}, fmt.Errorf("failed decoding TCP results: %w", err)
+	}
 
-	fmt.Printf("Total TCP Bytes: %d, Total TCP Intervals: %d, UDP Result length: %d, baseline UDP Result length: %d\n", tcpRes.TotalBytes, len(tcpRes.Intervals), len(udpResult), len(baselineUDPResult))
+	if tcpRes.Intervals == nil {
+		tcpRes.Intervals = make([]models.RawTCPInterval, 0)
+	}
+	if udpSamples == nil {
+		udpSamples = make([]models.RawProbeSample, 0)
+	}
 
+	return models.RawTestOutput{
+		TotalTCPBytes:   tcpRes.TotalBytes,
+		ActualTCPDurSec: tcpRes.ActualDuration,
+		TCPIntervals:    tcpRes.Intervals,
+		UDPSamples:      udpSamples,
+	}, nil
 }

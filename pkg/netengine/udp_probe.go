@@ -9,15 +9,22 @@ import (
 )
 
 func RunUDPProbe(serverIP string, durationSec int, intervalMs int, phase string) []models.RawProbeSample {
+	if durationSec <= 0 {
+		durationSec = 5
+	}
+	if intervalMs <= 0 {
+		intervalMs = 20
+	}
+
+	samples := make([]models.RawProbeSample, 0)
 	conn, err := net.Dial("udp", serverIP+":9002")
 	if err != nil {
-		fmt.Println("An error while connecting")
-		return nil
+		fmt.Println("An error while connecting:", err)
+		return samples
 	}
 
 	defer conn.Close()
 
-	var samples []models.RawProbeSample
 	packet := make([]byte, 64)
 	recvBuf := make([]byte, 64)
 

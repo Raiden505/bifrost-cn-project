@@ -13,17 +13,27 @@ type TCPResult struct {
 	Intervals      []models.RawTCPInterval `json:"tcp_intervals"`
 }
 
-func StartTCPServer(resultChan chan TCPResult) {
+func StartTCPServer(resultChan chan<- TCPResult) {
 	listener, err := net.Listen("tcp", ":9001")
 	if err != nil {
-		fmt.Println("An error while connecting")
+		fmt.Println("An error while listening:", err)
+		resultChan <- TCPResult{Intervals: make([]models.RawTCPInterval, 0)}
 		return
 	}
+	ServeTCPGoodput(listener, resultChan)
+}
+
+func ServeTCPGoodput(listener net.Listener, resultChan chan<- TCPResult) {
 	defer listener.Close()
+
+	if tcpLn, ok := listener.(*net.TCPListener); ok {
+		_ = tcpLn.SetDeadline(time.Now().Add(30 * time.Second))
+	}
 
 	conn, err := listener.Accept()
 	if err != nil {
-		fmt.Println("An error occured while connecting")
+		fmt.Println("An error occurred while accepting TCP goodput connection:", err)
+		resultChan <- TCPResult{Intervals: make([]models.RawTCPInterval, 0)}
 		return
 	}
 	defer conn.Close()
@@ -34,7 +44,7 @@ func StartTCPServer(resultChan chan TCPResult) {
 	var totalBytes uint64
 	var windowBytes uint64
 	intervalIndex := 0
-	var intervals []models.RawTCPInterval
+	intervals := make([]models.RawTCPInterval, 0)
 
 	for {
 		n, err := conn.Read((buf))

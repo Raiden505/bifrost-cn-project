@@ -1,16 +1,18 @@
 package netengine
 
 import (
-	"fmt"
 	"net"
 	"time"
 )
 
-func RunTCPClient(serverIP string, durationSec int) {
-	conn, err := net.Dial("tcp", serverIP+":9001")
+func RunTCPClient(serverIP string, durationSec int) error {
+	if durationSec <= 0 {
+		durationSec = 5
+	}
+
+	conn, err := net.DialTimeout("tcp", serverIP+":9001", 5*time.Second)
 	if err != nil {
-		fmt.Println("Error while connecting")
-		return
+		return err
 	}
 
 	chunk := make([]byte, 65536)
@@ -24,4 +26,5 @@ func RunTCPClient(serverIP string, durationSec int) {
 	}
 
 	conn.Close()
+	return nil
 }
