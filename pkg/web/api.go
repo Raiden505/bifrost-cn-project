@@ -6,6 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,12 +28,27 @@ var allowedImpairments = map[string]bool{
 	"bufferbloat": true,
 }
 
-func applyImpairmentPreset(preset string) (string, error) {
+// Presets whose whole point is a slow bottleneck link. These keep their own
+// speed (10 / 20 / 15 Mbps) instead of using the capacity from the UI,
+// otherwise e.g. "10 Mbps cap" would get raised back up to 100 Mbps.
+var fixedSpeedImpairments = map[string]bool{
+	"rate10":      true,
+	"bandwidth":   true,
+	"congestion":  true,
+	"bufferbloat": true,
+}
+
+// speedMbps sets the real link speed via scripts/impair.sh. Pass 0 to use the preset's default speed.
+func applyImpairmentPreset(preset string, speedMbps float64) (string, error) {
 	p := strings.TrimSpace(preset)
 	if !allowedImpairments[p] {
 		return "", fmt.Errorf("invalid impairment preset: %q", preset)
 	}
-	out, err := exec.Command("bash", "scripts/impair.sh", p).CombinedOutput()
+	args := []string{"scripts/impair.sh", p}
+	if speedMbps > 0 && !fixedSpeedImpairments[p] {
+		args = append(args, strconv.FormatFloat(speedMbps, 'f', -1, 64))
+	}
+	out, err := exec.Command("bash", args...).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
 
@@ -67,7 +83,7 @@ func StartServer(port string) {
 		}
 
 		if cfg.ImpairmentPreset != "" {
-			out, err := applyImpairmentPreset(cfg.ImpairmentPreset)
+			out, err := applyImpairmentPreset(cfg.ImpairmentPreset, cfg.LinkCapacityMbps)
 			if err != nil {
 				log.Printf("warning: impairment preset %q failed (%v): %s", cfg.ImpairmentPreset, err, out)
 			} else if out != "" {
@@ -121,7 +137,7 @@ func StartServer(port string) {
 			return
 		}
 
-		out, err := applyImpairmentPreset(preset)
+		out, err := applyImpairmentPreset(preset, 0)
 		if err != nil {
 			http.Error(w, fmt.Sprintf("failed to apply preset %q: %v (%s)", preset, err, out), http.StatusInternalServerError)
 			return
