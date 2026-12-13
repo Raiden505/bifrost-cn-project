@@ -215,6 +215,149 @@
   .chart h3 i { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
   .chart h3 small { margin-left: auto; font-size: 12px; color: var(--muted); font-weight: 400; }
   .chart-box { position: relative; height: 270px; }
+  .hist-box { position: relative; height: 170px; margin-top: 14px; }
+
+  /* ---------- Report header & pager ---------- */
+  .report-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    margin: 0 0 18px;
+  }
+  .report-head .section-label { margin: 0; }
+  .pager {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--surface); border: 1px solid var(--line-strong); border-radius: 6px;
+    padding: 2px; height: 28px;
+  }
+  .pager button {
+    width: 24px; height: 22px; border: 0; border-radius: 4px; background: transparent;
+    color: var(--text-2); cursor: pointer; display: grid; place-items: center;
+    font-size: 14px; line-height: 1; transition: background .15s, color .15s;
+  }
+  .pager button:hover:not(:disabled) { background: var(--surface-2); color: var(--text); }
+  .pager button:disabled { opacity: .35; cursor: not-allowed; }
+  .pager span {
+    padding: 0 8px; font-size: 11px; font-weight: 500; color: var(--text-2);
+    white-space: nowrap;
+  }
+
+  /* ---------- Meta strip ---------- */
+  .meta-strip {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px;
+    font-size: 12px; color: var(--muted); padding: 0 2px;
+  }
+  .meta-strip strong { color: var(--text-2); font-weight: 500; }
+
+  /* ---------- Goodput utilization bar ---------- */
+  .util-row {
+    margin: 12px 0 0; display: flex; align-items: center; gap: 10px;
+  }
+  .util-bar {
+    flex: 1; height: 4px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
+  }
+  .util-fill {
+    height: 100%; width: 0%; border-radius: 999px; background: var(--green);
+    transition: width .35s ease, background-color .2s ease;
+  }
+  .util-pct { font-size: 11px; color: var(--text-2); min-width: 38px; text-align: right; }
+
+  /* ---------- Bufferbloat breakdown strip ---------- */
+  .bb-strip {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    padding: 16px 20px; display: grid; gap: 12px;
+  }
+  .bb-grid {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px 24px;
+  }
+  .bb-title { font-size: 12px; color: var(--text-2); font-weight: 500; }
+  .bb-stats { display: flex; flex-wrap: wrap; gap: 12px 22px; font-size: 12px; color: var(--muted); }
+  .bb-stats strong { color: var(--text); font-weight: 500; margin-left: 6px; }
+  .bb-stats .is-inflated { color: var(--amber); }
+  .bb-stats .is-clean { color: var(--green); }
+  .bb-bar {
+    height: 6px; border-radius: 999px; background: var(--surface-2);
+    display: flex; overflow: hidden;
+  }
+  .bb-bar-idle { background: var(--muted); height: 100%; transition: width .35s ease; }
+  .bb-bar-infl { background: var(--amber); height: 100%; transition: width .35s ease; }
+
+  /* ---------- Box & whisker strip ---------- */
+  .whisker-wrap {
+    padding: 8px 0 12px; border-bottom: 1px solid var(--line);
+  }
+  .whisker-track {
+    position: relative; height: 30px; margin: 4px 6px 6px;
+  }
+  .whisker-axis {
+    position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line);
+  }
+  .whisker-range {
+    position: absolute; top: 50%; height: 2px; transform: translateY(-50%);
+    background: rgba(180, 190, 198, 0.55); border-radius: 1px;
+  }
+  .whisker-cap {
+    position: absolute; top: 50%; width: 1.5px; height: 10px; transform: translate(-50%, -50%);
+    background: rgba(180, 190, 198, 0.65);
+  }
+  .whisker-iqr {
+    position: absolute; top: 50%; height: 14px; transform: translateY(-50%);
+    background: rgba(74, 158, 255, 0.22); border: 1px solid var(--blue); border-radius: 3px;
+  }
+  .whisker-median {
+    position: absolute; top: 50%; width: 2px; height: 18px; transform: translate(-50%, -50%);
+    background: var(--text); border-radius: 1px;
+  }
+  .whisker-p95 {
+    position: absolute; top: 50%; width: 1.5px; height: 12px; transform: translate(-50%, -50%);
+    background: var(--amber);
+  }
+  .whisker-mean {
+    position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%;
+    transform: translate(-50%, -50%); background: var(--violet); border: 1px solid var(--bg);
+  }
+  .whisker-legend {
+    display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: var(--muted);
+  }
+  .whisker-legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .whisker-legend strong { color: var(--text-2); font-weight: 500; }
+  .w-swatch { display: inline-block; width: 7px; height: 7px; border-radius: 2px; }
+  .whisker-empty { font-size: 12px; color: var(--muted); padding: 8px 0; }
+
+  /* ---------- Session history table ---------- */
+  .history-card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px;
+  }
+  .history-head {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;
+  }
+  .history-head h3 { margin: 0; font-size: 13px; font-weight: 500; }
+  .history-head small { font-size: 12px; color: var(--muted); }
+  .history-scroll { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
+  .history-table {
+    width: 100%; border-collapse: collapse; font-size: 12px; text-align: left;
+    font-variant-numeric: tabular-nums;
+  }
+  .history-table th {
+    padding: 8px 10px; font-weight: 500; font-size: 11px; color: var(--muted);
+    border-bottom: 1px solid var(--line); white-space: nowrap;
+  }
+  .history-table td {
+    padding: 9px 10px; color: var(--text-2); border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .history-table tbody tr { cursor: pointer; transition: background .12s; }
+  .history-table tbody tr:last-child td { border-bottom: 0; }
+  .history-table tbody tr:hover { background: rgba(232, 237, 240, 0.03); }
+  .history-table tbody tr.is-active { background: var(--surface-2); }
+  .history-table tbody tr.is-active td:first-child {
+    box-shadow: inset 2px 0 0 var(--blue); color: var(--text); font-weight: 500;
+  }
+  .sev-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 7px;
+    vertical-align: middle; background: var(--amber);
+  }
+  .sev-dot.is-healthy { background: var(--green); }
+  .sev-dot.is-warning { background: var(--amber); }
+  .sev-dot.is-critical { background: var(--red); }
 
   .timestamp { font-size: 12px; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
 
@@ -293,7 +436,7 @@
       <p class="masthead-sub">Network diagnostics. Goodput and latency probes against a target host, with a plain-language reading of what the link is doing.</p>
     </div>
     <dl class="masthead-meta tabular">
-      <dt>Probe interval</dt><dd>20 ms</dd>
+      <dt>Probe interval</dt><dd id="probe_interval">20 ms</dd>
       <dt>Jitter model</dt><dd>RFC 3550</dd>
       <dt>Endpoint</dt><dd>POST /api/run</dd>
     </dl>
@@ -327,10 +470,10 @@
           <select id="impairment">
             <option value="none">None (baseline)</option>
             <option value="rate10">10 Mbps cap</option>
-            <option value="delay50">50 ms delay</option>
+            <option value="delay50">50 ms one-way (100 ms RTT)</option>
             <option value="loss3">3% packet loss</option>
-            <option value="congestion">Congestion</option>
-            <option value="bufferbloat">Bufferbloat</option>
+            <option value="congestion">Congestion (20% rate)</option>
+            <option value="bufferbloat">Bufferbloat (15% rate)</option>
           </select>
         </div>
       </div>
@@ -354,7 +497,14 @@
     </section>
 
     <section aria-labelledby="report-heading">
-      <h2 class="section-label" id="report-heading">Report</h2>
+      <div class="report-head">
+        <h2 class="section-label" id="report-heading">Report</h2>
+        <div id="pager" class="pager hidden" aria-label="Test history navigation">
+          <button id="prev_run" type="button" aria-label="Previous test" title="Previous test">&lsaquo;</button>
+          <span id="run_label" class="tabular">Test 1 / 1</span>
+          <button id="next_run" type="button" aria-label="Next test" title="Next test">&rsaquo;</button>
+        </div>
+      </div>
 
       <div id="empty" class="empty">
         <p class="empty-title">No results yet</p>
@@ -367,6 +517,8 @@
       <!-- Results, hidden until the first report arrives -->
       <div id="results" class="results hidden">
 
+        <div id="meta_strip" class="meta-strip tabular"></div>
+
         <section id="banner" class="verdict is-warning">
           <span class="verdict-tag" id="severity_tag">Diagnosis</span>
           <h2 id="condition"></h2>
@@ -378,6 +530,10 @@
           <div class="metric">
             <p class="metric-label"><span>Application goodput</span><code>TCP</code></p>
             <p class="metric-value"><span id="goodput" class="num">-</span><span class="unit">Mbps</span></p>
+            <div class="util-row" aria-label="Link capacity utilization">
+              <div class="util-bar"><div id="util_fill" class="util-fill"></div></div>
+              <span id="util_pct" class="util-pct tabular">-%</span>
+            </div>
             <p id="goodput_sub" class="metric-sub"></p>
           </div>
           <div class="metric">
@@ -397,18 +553,62 @@
           </div>
         </section>
 
+        <section id="bb_strip" class="bb-strip hidden" aria-label="Bufferbloat RTT breakdown">
+          <div class="bb-grid">
+            <span class="bb-title">Bufferbloat breakdown</span>
+            <div class="bb-stats tabular">
+              <span>Idle mean<strong id="bb_idle">-</strong></span>
+              <span>Loaded mean<strong id="bb_loaded">-</strong></span>
+              <span>Queue inflation<strong id="bb_infl">-</strong></span>
+            </div>
+          </div>
+          <div class="bb-bar" aria-hidden="true">
+            <div id="bb_bar_idle" class="bb-bar-idle"></div>
+            <div id="bb_bar_infl" class="bb-bar-infl"></div>
+          </div>
+        </section>
+
         <section class="charts">
           <div class="chart" style="--accent: var(--blue)">
             <h3><i aria-hidden="true"></i>RTT per probe <small>ms</small></h3>
             <div class="chart-box"><canvas id="rttChart" role="img" aria-label="Round-trip time for each UDP probe"></canvas></div>
           </div>
           <div class="chart" style="--accent: var(--violet)">
-            <h3><i aria-hidden="true"></i>TCP goodput over time <small>Mbps</small></h3>
+            <h3><i aria-hidden="true"></i>TCP goodput over time <small id="tcp_ref">Mbps</small></h3>
             <div class="chart-box"><canvas id="tcpChart" role="img" aria-label="TCP goodput over elapsed time"></canvas></div>
           </div>
         </section>
 
-        <p id="timestamp" class="timestamp"></p>
+        <section class="chart" style="--accent: var(--blue)" aria-label="RTT distribution and spread">
+          <h3><i aria-hidden="true"></i>RTT distribution &amp; spread <small id="dist_summary">ms</small></h3>
+          <div id="whisker_box" class="whisker-wrap"></div>
+          <div class="hist-box"><canvas id="histChart" role="img" aria-label="Histogram of UDP probe round-trip times"></canvas></div>
+        </section>
+
+        <section id="history_section" class="history-card hidden" aria-label="Session test history">
+          <div class="history-head">
+            <h3>Session history</h3>
+            <small id="history_count" class="tabular">1 test</small>
+          </div>
+          <div class="history-scroll">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Time</th>
+                  <th>Preset</th>
+                  <th>Capacity</th>
+                  <th>Goodput</th>
+                  <th>Mean / P95 RTT</th>
+                  <th>Jitter</th>
+                  <th>Loss</th>
+                  <th>Diagnosis</th>
+                </tr>
+              </thead>
+              <tbody id="history_body"></tbody>
+            </table>
+          </div>
+        </section>
       </div>
     </section>
   </main>
@@ -425,13 +625,18 @@ const $ = (id) => document.getElementById(id);
 const MIN_LOADING_MS = 2500;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-let lastReport = null;
+const history = [];
+let activeIndex = -1;
 let rttChart = null;
 let tcpChart = null;
+let histChart = null;
 
 const TEXT = "#e8edf0";
 const MUTED = "#7d8a95";
 const SURFACE = "#1b2732";
+const RED = "#e5484d";
+const AMBER = "#f0a43a";
+const GREEN = "#3fb37f";
 const BLUE = "#4a9eff";
 const VIOLET = "#7b61ff";
 const GRID = "rgba(232, 237, 240, 0.07)";
@@ -457,10 +662,44 @@ const BANNER_STYLES = {
   critical: "is-critical",
 };
 const SEVERITY_LABELS = { healthy: "Healthy", warning: "Warning", critical: "Critical" };
+const PRESET_LABELS = {
+  none: "Baseline",
+  baseline: "Baseline",
+  rate10: "10 Mbps cap",
+  bandwidth: "10 Mbps cap",
+  delay50: "50 ms one-way",
+  delay: "50 ms one-way",
+  loss3: "3% loss",
+  loss: "3% loss",
+  congestion: "Congestion (20%)",
+  bufferbloat: "Bufferbloat (15%)",
+};
 
 // Formats a number, or shows "-" if the value is missing.
 function fmt(v, digits = 1) {
   return typeof v === "number" && isFinite(v) ? v.toFixed(digits) : "-";
+}
+
+function formatBytes(bytes) {
+  if (!(typeof bytes === "number" && isFinite(bytes) && bytes >= 0)) return "-";
+  if (bytes < 1024) return bytes + " B";
+  const units = ["KB", "MB", "GB", "TB"];
+  let val = bytes / 1024;
+  let u = 0;
+  while (val >= 1024 && u < units.length - 1) {
+    val /= 1024;
+    u++;
+  }
+  return val.toFixed(val >= 100 ? 0 : 1) + " " + units[u];
+}
+
+function quantile(sorted, q) {
+  if (!sorted.length) return 0;
+  const idx = (sorted.length - 1) * q;
+  const lo = Math.floor(idx);
+  const hi = Math.ceil(idx);
+  if (lo === hi) return sorted[lo];
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (idx - lo);
 }
 
 function readConfig() {
@@ -512,14 +751,34 @@ async function runTest() {
       const text = (await res.text()).trim();
       throw new Error(text || "Server returned status " + res.status);
     }
-    lastReport = await res.json();
+    const report = await res.json();
+    history.push({ id: history.length + 1, report });
     setBusy(false);
-    render(lastReport);
+    selectRun(history.length - 1);
     $("results").scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (err) {
     setBusy(false);
     showError("Test failed: " + err.message);
   }
+}
+
+function selectRun(idx) {
+  if (!history.length) return;
+  activeIndex = Math.max(0, Math.min(idx, history.length - 1));
+  updatePager();
+  render(history[activeIndex].report);
+  renderHistoryTable();
+}
+
+function updatePager() {
+  if (!history.length) {
+    $("pager").classList.add("hidden");
+    return;
+  }
+  $("pager").classList.remove("hidden");
+  $("run_label").textContent = "Test " + (activeIndex + 1) + " / " + history.length;
+  $("prev_run").disabled = activeIndex <= 0;
+  $("next_run").disabled = activeIndex >= history.length - 1;
 }
 
 function render(report) {
@@ -531,6 +790,33 @@ function render(report) {
   $("empty").classList.add("hidden");
   $("results").classList.remove("hidden");
   $("download").disabled = false;
+
+  if (cfg.probe_interval_ms > 0) {
+    $("probe_interval").textContent = cfg.probe_interval_ms + " ms";
+  }
+
+  // Metadata strip
+  const presetName = PRESET_LABELS[cfg.impairment_preset] || cfg.impairment_preset || "Baseline";
+  const metaParts = [
+    ["Target", cfg.server_ip || "10.0.0.2"],
+    ["Capacity", fmt(cfg.link_capacity_mbps, 0) + " Mbps"],
+    ["Duration", (cfg.duration_sec || "-") + "s"],
+    ["Preset", presetName],
+  ];
+  if (cfg.bufferbloat_mode) metaParts.push(["Mode", "Bufferbloat"]);
+  if (report.timestamp) metaParts.push(["Time", report.timestamp]);
+
+  const metaEl = $("meta_strip");
+  metaEl.replaceChildren();
+  metaParts.forEach(([k, v], i) => {
+    if (i > 0) metaEl.appendChild(document.createTextNode(" · "));
+    const span = document.createElement("span");
+    span.appendChild(document.createTextNode(k + " "));
+    const strong = document.createElement("strong");
+    strong.textContent = v;
+    span.appendChild(strong);
+    metaEl.appendChild(span);
+  });
 
   // Verdict banner
   const style = BANNER_STYLES[diag.severity] || BANNER_STYLES.warning;
@@ -548,35 +834,63 @@ function render(report) {
 
   // Metric cards
   $("goodput").textContent = fmt(stats.goodput_mbps);
+  const util = typeof stats.capacity_utilization_pct === "number" && isFinite(stats.capacity_utilization_pct)
+    ? stats.capacity_utilization_pct
+    : 0;
+  const clampedUtil = Math.max(0, Math.min(100, util));
+  $("util_fill").style.width = clampedUtil.toFixed(1) + "%";
+  $("util_fill").style.backgroundColor = util >= 75 ? GREEN : (util >= 45 ? AMBER : RED);
+  $("util_pct").textContent = fmt(util, 0) + "%";
   $("goodput_sub").textContent =
-    "Utilization " + fmt(stats.capacity_utilization_pct) + "%  ·  Overhead ~" +
+    formatBytes(raw.total_tcp_bytes) + " in " + fmt(raw.actual_tcp_dur_sec, 2) + " s · Overhead ~" +
     fmt(stats.estimated_overhead_pct) + "%";
 
   $("rtt").textContent = fmt(stats.rtt_mean_ms, 2);
   $("rtt_sub").textContent =
-    "Min " + fmt(stats.rtt_min_ms, 2) + "  ·  P95 " + fmt(stats.rtt_p95_ms, 2) +
-    "  ·  Max " + fmt(stats.rtt_max_ms, 2);
+    "Min " + fmt(stats.rtt_min_ms, 2) + " · P50 " + fmt(stats.rtt_median_ms, 2) +
+    " · P95 " + fmt(stats.rtt_p95_ms, 2) + " · Max " + fmt(stats.rtt_max_ms, 2);
 
   $("jitter").textContent = fmt(stats.jitter_rfc3550_ms, 2);
-  $("jitter_sub").textContent = cfg.bufferbloat_mode
-    ? "Queue inflation +" + fmt(stats.queueing_inflation_ms, 2) + " ms"
-    : "Std dev " + fmt(stats.rtt_stddev_ms, 2) + " ms";
+  $("jitter_sub").textContent = "Std dev " + fmt(stats.rtt_stddev_ms, 2) + " ms";
 
   $("loss").textContent = fmt(stats.probe_loss_pct, 2);
   $("loss_sub").textContent =
     "Received " + (stats.probes_received ?? "-") + " / " + (stats.probes_sent ?? "-") + " probes";
 
-  $("timestamp").textContent = report.timestamp ? "Report time  " + report.timestamp : "";
+  // Conditional Bufferbloat breakdown strip
+  const bbEl = $("bb_strip");
+  if (cfg.bufferbloat_mode) {
+    bbEl.classList.remove("hidden");
+    const idleRtt = stats.idle_mean_rtt_ms || 0;
+    const loadedRtt = stats.loaded_mean_rtt_ms || 0;
+    const infl = stats.queueing_inflation_ms || 0;
+    $("bb_idle").textContent = fmt(idleRtt, 2) + " ms";
+    $("bb_loaded").textContent = fmt(loadedRtt, 2) + " ms";
+    const inflEl = $("bb_infl");
+    inflEl.textContent = (infl >= 0 ? "+" : "") + fmt(infl, 2) + " ms";
+    inflEl.className = infl > 20 ? "is-inflated" : "is-clean";
 
-  drawRttChart(raw.udp_samples || []);
-  drawTcpChart(raw.tcp_intervals || []);
+    const total = Math.max(loadedRtt, idleRtt, 0.001);
+    const posInfl = Math.max(0, infl);
+    const idlePct = Math.max(0, Math.min(100, (idleRtt / total) * 100));
+    const inflPct = Math.max(0, Math.min(100 - idlePct, (posInfl / total) * 100));
+    $("bb_bar_idle").style.width = idlePct.toFixed(1) + "%";
+    $("bb_bar_infl").style.width = inflPct.toFixed(1) + "%";
+  } else {
+    bbEl.classList.add("hidden");
+  }
+
+  const samples = raw.udp_samples || [];
+  drawRttChart(samples, cfg, stats);
+  drawTcpChart(raw.tcp_intervals || [], cfg, stats);
+  drawWhisker(samples, stats);
+  drawHistChart(samples, Boolean(cfg.bufferbloat_mode));
 }
 
-function drawRttChart(samples) {
+function drawRttChart(samples, cfg, stats) {
   const received = samples.filter((s) => !s.lost);
   const byPhase = (phase) =>
     received.filter((s) => s.phase === phase).map((s) => ({ x: s.seq_num, y: s.rtt_ms }));
-  // Lost packets have rtt_ms = 0, so they are drawn as crosses on the x-axis.
   const lost = samples.filter((s) => s.lost).map((s) => ({ x: s.seq_num, y: 0 }));
 
   const points = (label, data, color, extra) => Object.assign({
@@ -584,7 +898,6 @@ function drawRttChart(samples) {
     borderColor: color, backgroundColor: color, pointRadius: 2.25, pointHoverRadius: 5,
   }, extra || {});
 
-  // One accent (blue); idle and lost stay neutral so the chart reads as a single hue.
   const datasets = [
     {
       label: "Trend",
@@ -594,8 +907,31 @@ function drawRttChart(samples) {
     points("Normal", byPhase("normal"), BLUE),
     points("Idle", byPhase("idle"), MUTED),
     points("Loaded", byPhase("loaded"), BLUE),
-    points("Lost", lost, TEXT, { pointStyle: "crossRot", pointRadius: 5, borderWidth: 1.5 }),
+    points("Lost", lost, RED, { pointStyle: "crossRot", pointRadius: 5, borderWidth: 1.75 }),
   ];
+
+  if (cfg.bufferbloat_mode && samples.length > 0) {
+    const minSeq = samples[0].seq_num;
+    const maxSeq = samples[samples.length - 1].seq_num;
+    const x0 = minSeq === maxSeq ? minSeq - 0.5 : minSeq;
+    const x1 = minSeq === maxSeq ? maxSeq + 0.5 : maxSeq;
+    if (stats.idle_mean_rtt_ms > 0) {
+      datasets.push({
+        label: "Idle mean",
+        data: [{ x: x0, y: stats.idle_mean_rtt_ms }, { x: x1, y: stats.idle_mean_rtt_ms }],
+        borderColor: "rgba(125, 138, 149, 0.75)", borderWidth: 1.25, borderDash: [4, 4],
+        pointRadius: 0, fill: false,
+      });
+    }
+    if (stats.loaded_mean_rtt_ms > 0) {
+      datasets.push({
+        label: "Loaded mean",
+        data: [{ x: x0, y: stats.loaded_mean_rtt_ms }, { x: x1, y: stats.loaded_mean_rtt_ms }],
+        borderColor: "rgba(240, 164, 58, 0.85)", borderWidth: 1.25, borderDash: [4, 4],
+        pointRadius: 0, fill: false,
+      });
+    }
+  }
 
   if (rttChart) rttChart.destroy();
   rttChart = new Chart($("rttChart"), {
@@ -621,25 +957,56 @@ function drawRttChart(samples) {
   });
 }
 
-function drawTcpChart(intervals) {
+function drawTcpChart(intervals, cfg, stats) {
+  const cap = cfg.link_capacity_mbps || 0;
+  $("tcp_ref").textContent = cap > 0 ? "Ref " + fmt(cap, 0) + " Mbps" : "Mbps";
+
+  const minT = intervals.length ? Math.min(0, intervals[0].elapsed_sec) : 0;
+  const maxT = intervals.length ? intervals[intervals.length - 1].elapsed_sec : (cfg.duration_sec || 5);
+  const peak = intervals.reduce((m, i) => Math.max(m, i.goodput_mbps || 0), 0);
+
+  const datasets = [{
+    label: "Goodput",
+    data: intervals.map((i) => ({ x: i.elapsed_sec, y: i.goodput_mbps })),
+    borderColor: VIOLET,
+    borderWidth: 1.75,
+    backgroundColor: "rgba(123, 97, 255, 0.10)",
+    fill: true,
+    tension: 0.25,
+    pointRadius: 2.5,
+    pointBackgroundColor: SURFACE,
+    pointBorderColor: VIOLET,
+    pointHoverRadius: 5,
+  }];
+
+  if (stats.goodput_mbps > 0 && intervals.length > 0) {
+    datasets.push({
+      label: "Mean",
+      data: [{ x: minT, y: stats.goodput_mbps }, { x: maxT, y: stats.goodput_mbps }],
+      borderColor: "rgba(123, 97, 255, 0.6)",
+      borderWidth: 1.25,
+      borderDash: [5, 4],
+      pointRadius: 0,
+      fill: false,
+    });
+  }
+
+  if (cap > 0 && (peak === 0 || cap <= peak * 2.5)) {
+    datasets.push({
+      label: "Capacity",
+      data: [{ x: minT, y: cap }, { x: maxT, y: cap }],
+      borderColor: "rgba(125, 138, 149, 0.7)",
+      borderWidth: 1.25,
+      borderDash: [4, 4],
+      pointRadius: 0,
+      fill: false,
+    });
+  }
+
   if (tcpChart) tcpChart.destroy();
   tcpChart = new Chart($("tcpChart"), {
     type: "line",
-    data: {
-      datasets: [{
-        label: "Goodput (Mbps)",
-        data: intervals.map((i) => ({ x: i.elapsed_sec, y: i.goodput_mbps })),
-        borderColor: VIOLET,
-        borderWidth: 1.75,
-        backgroundColor: "rgba(123, 97, 255, 0.10)",
-        fill: true,
-        tension: 0.25,
-        pointRadius: 2.5,
-        pointBackgroundColor: SURFACE,
-        pointBorderColor: VIOLET,
-        pointHoverRadius: 5,
-      }],
-    },
+    data: { datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
@@ -647,18 +1014,271 @@ function drawTcpChart(intervals) {
         x: { type: "linear", title: { display: true, text: "Elapsed (s)" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
         y: { beginAtZero: true, title: { display: true, text: "Mbps" }, grid: { color: GRID, drawTicks: false }, border: { display: false } },
       },
-      plugins: { legend: { display: false } },
+      plugins: {
+        legend: {
+          align: "end",
+          display: datasets.length > 1,
+        },
+      },
     },
   });
 }
 
+function drawWhisker(samples, stats) {
+  const wrap = $("whisker_box");
+  const valid = samples
+    .filter((s) => !s.lost && typeof s.rtt_ms === "number" && isFinite(s.rtt_ms))
+    .map((s) => s.rtt_ms)
+    .sort((a, b) => a - b);
+
+  if (!valid.length) {
+    $("dist_summary").textContent = "ms";
+    const empty = document.createElement("p");
+    empty.className = "whisker-empty";
+    empty.textContent = "No received UDP probes to summarize.";
+    wrap.replaceChildren(empty);
+    return;
+  }
+
+  const min = valid[0];
+  const max = valid[valid.length - 1];
+  const p25 = quantile(valid, 0.25);
+  const p50 = typeof stats.rtt_median_ms === "number" && isFinite(stats.rtt_median_ms)
+    ? stats.rtt_median_ms
+    : quantile(valid, 0.50);
+  const p75 = quantile(valid, 0.75);
+  const p95 = typeof stats.rtt_p95_ms === "number" && isFinite(stats.rtt_p95_ms)
+    ? stats.rtt_p95_ms
+    : quantile(valid, 0.95);
+  const mean = typeof stats.rtt_mean_ms === "number" && isFinite(stats.rtt_mean_ms)
+    ? stats.rtt_mean_ms
+    : valid.reduce((a, b) => a + b, 0) / valid.length;
+
+  $("dist_summary").textContent = "P50 " + fmt(p50, 2) + " · IQR " + fmt(p75 - p25, 2) + " ms";
+
+  const pct = (v) => {
+    if (max <= min) return 50;
+    return Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
+  };
+
+  const track = document.createElement("div");
+  track.className = "whisker-track";
+
+  const mk = (cls, styles) => {
+    const el = document.createElement("span");
+    el.className = cls;
+    Object.assign(el.style, styles);
+    return el;
+  };
+
+  const pMin = pct(min);
+  const pMax = pct(max);
+  const pQ1 = pct(p25);
+  const pQ3 = pct(p75);
+
+  track.appendChild(mk("whisker-axis", {}));
+  track.appendChild(mk("whisker-range", { left: pMin + "%", width: Math.max(0, pMax - pMin) + "%" }));
+  track.appendChild(mk("whisker-cap", { left: pMin + "%" }));
+  track.appendChild(mk("whisker-cap", { left: pMax + "%" }));
+  track.appendChild(mk("whisker-iqr", { left: pQ1 + "%", width: Math.max(0.6, pQ3 - pQ1) + "%" }));
+  track.appendChild(mk("whisker-p95", { left: pct(p95) + "%", title: "P95 " + fmt(p95, 2) + " ms" }));
+  track.appendChild(mk("whisker-median", { left: pct(p50) + "%", title: "Median " + fmt(p50, 2) + " ms" }));
+  track.appendChild(mk("whisker-mean", { left: pct(mean) + "%", title: "Mean " + fmt(mean, 2) + " ms" }));
+
+  const legend = document.createElement("div");
+  legend.className = "whisker-legend tabular";
+  const items = [
+    ["Min", fmt(min, 2) + " ms", null],
+    ["P25", fmt(p25, 2) + " ms", "rgba(74, 158, 255, 0.55)"],
+    ["P50", fmt(p50, 2) + " ms", TEXT],
+    ["Mean", fmt(mean, 2) + " ms", VIOLET],
+    ["P75", fmt(p75, 2) + " ms", "rgba(74, 158, 255, 0.55)"],
+    ["P95", fmt(p95, 2) + " ms", AMBER],
+    ["Max", fmt(max, 2) + " ms", null],
+  ];
+  items.forEach(([label, val, color]) => {
+    const item = document.createElement("span");
+    if (color) {
+      const sw = document.createElement("i");
+      sw.className = "w-swatch";
+      sw.style.background = color;
+      item.appendChild(sw);
+    }
+    item.appendChild(document.createTextNode(label + " "));
+    const strong = document.createElement("strong");
+    strong.textContent = val;
+    item.appendChild(strong);
+    legend.appendChild(item);
+  });
+
+  wrap.replaceChildren(track, legend);
+}
+
+function drawHistChart(samples, isBufferbloat) {
+  const received = samples.filter((s) => !s.lost && typeof s.rtt_ms === "number" && isFinite(s.rtt_ms));
+  if (histChart) histChart.destroy();
+
+  if (!received.length) {
+    histChart = new Chart($("histChart"), {
+      type: "bar",
+      data: { labels: [], datasets: [] },
+      options: { responsive: true, maintainAspectRatio: false },
+    });
+    return;
+  }
+
+  let min = Infinity;
+  let max = -Infinity;
+  received.forEach((s) => {
+    if (s.rtt_ms < min) min = s.rtt_ms;
+    if (s.rtt_ms > max) max = s.rtt_ms;
+  });
+
+  const singleBin = max <= min;
+  const binCount = singleBin ? 1 : Math.min(16, Math.max(8, Math.round(Math.sqrt(received.length))));
+  const step = singleBin ? 1 : (max - min) / binCount;
+  const labels = [];
+  for (let i = 0; i < binCount; i++) {
+    if (singleBin) {
+      labels.push(fmt(min, 2) + " ms");
+    } else {
+      const lo = min + i * step;
+      const hi = lo + step;
+      labels.push(fmt(lo, 1) + "–" + fmt(hi, 1));
+    }
+  }
+
+  let datasets;
+  if (isBufferbloat) {
+    const idle = new Array(binCount).fill(0);
+    const loaded = new Array(binCount).fill(0);
+    received.forEach((s) => {
+      const idx = singleBin ? 0 : Math.min(binCount - 1, Math.floor((s.rtt_ms - min) / step));
+      if (s.phase === "idle") idle[idx]++;
+      else loaded[idx]++;
+    });
+    datasets = [
+      {
+        label: "Idle",
+        data: idle,
+        backgroundColor: "rgba(125, 138, 149, 0.55)",
+        borderColor: MUTED,
+        borderWidth: 1,
+        borderRadius: 2,
+      },
+      {
+        label: "Loaded",
+        data: loaded,
+        backgroundColor: "rgba(74, 158, 255, 0.65)",
+        borderColor: BLUE,
+        borderWidth: 1,
+        borderRadius: 2,
+      },
+    ];
+  } else {
+    const counts = new Array(binCount).fill(0);
+    received.forEach((s) => {
+      const idx = singleBin ? 0 : Math.min(binCount - 1, Math.floor((s.rtt_ms - min) / step));
+      counts[idx]++;
+    });
+    datasets = [{
+      label: "Probes",
+      data: counts,
+      backgroundColor: "rgba(74, 158, 255, 0.55)",
+      borderColor: BLUE,
+      borderWidth: 1,
+      borderRadius: 2,
+    }];
+  }
+
+  histChart = new Chart($("histChart"), {
+    type: "bar",
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: {
+          stacked: isBufferbloat,
+          title: { display: true, text: "RTT bucket (ms)" },
+          grid: { display: false },
+          border: { display: false },
+        },
+        y: {
+          stacked: isBufferbloat,
+          beginAtZero: true,
+          ticks: { precision: 0 },
+          title: { display: true, text: "Probes" },
+          grid: { color: GRID, drawTicks: false },
+          border: { display: false },
+        },
+      },
+      plugins: {
+        legend: { display: isBufferbloat, align: "end" },
+      },
+    },
+  });
+}
+
+function renderHistoryTable() {
+  const sec = $("history_section");
+  if (!history.length) {
+    sec.classList.add("hidden");
+    return;
+  }
+  sec.classList.remove("hidden");
+  $("history_count").textContent = history.length + (history.length === 1 ? " test" : " tests");
+
+  const body = $("history_body");
+  body.replaceChildren();
+
+  for (let i = history.length - 1; i >= 0; i--) {
+    const entry = history[i];
+    const r = entry.report;
+    const cfg = r.config || {};
+    const st = r.stats || {};
+    const dg = r.diagnosis || {};
+
+    const tr = document.createElement("tr");
+    if (i === activeIndex) tr.className = "is-active";
+    tr.addEventListener("click", () => selectRun(i));
+
+    const cells = [
+      String(entry.id),
+      r.timestamp || "-",
+      (PRESET_LABELS[cfg.impairment_preset] || cfg.impairment_preset || "Baseline") +
+        (cfg.bufferbloat_mode ? " + BB" : ""),
+      fmt(cfg.link_capacity_mbps, 0) + " Mbps",
+      fmt(st.goodput_mbps) + " Mbps",
+      fmt(st.rtt_mean_ms, 2) + " / " + fmt(st.rtt_p95_ms, 2) + " ms",
+      fmt(st.jitter_rfc3550_ms, 2) + " ms",
+      fmt(st.probe_loss_pct, 2) + "%",
+    ];
+    cells.forEach((txt) => {
+      const td = document.createElement("td");
+      td.textContent = txt;
+      tr.appendChild(td);
+    });
+
+    const diagTd = document.createElement("td");
+    const dot = document.createElement("span");
+    dot.className = "sev-dot " + (BANNER_STYLES[dg.severity] || BANNER_STYLES.warning);
+    diagTd.appendChild(dot);
+    diagTd.appendChild(document.createTextNode(dg.condition || "-"));
+    tr.appendChild(diagTd);
+
+    body.appendChild(tr);
+  }
+}
+
 function downloadReport() {
-  if (!lastReport) return;
-  const blob = new Blob([JSON.stringify(lastReport, null, 2)], { type: "application/json" });
+  if (activeIndex < 0 || !history[activeIndex]) return;
+  const entry = history[activeIndex];
+  const blob = new Blob([JSON.stringify(entry.report, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "bifrost-report-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
+  a.download = "bifrost-test-" + entry.id + "-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json";
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -667,6 +1287,15 @@ function downloadReport() {
 
 $("run").addEventListener("click", runTest);
 $("download").addEventListener("click", downloadReport);
+$("prev_run").addEventListener("click", () => selectRun(activeIndex - 1));
+$("next_run").addEventListener("click", () => selectRun(activeIndex + 1));
+
+document.addEventListener("keydown", (e) => {
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || history.length < 2) return;
+  if (e.key === "ArrowLeft" && activeIndex > 0) selectRun(activeIndex - 1);
+  if (e.key === "ArrowRight" && activeIndex < history.length - 1) selectRun(activeIndex + 1);
+});
 </script>
 </body>
 </html>
