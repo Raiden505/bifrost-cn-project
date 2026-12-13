@@ -4,8 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os/exec"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,12 +29,16 @@ var allowedImpairments = map[string]bool{
 	"bufferbloat": true,
 }
 
-func applyImpairmentPreset(preset string) (string, error) {
+func applyImpairmentPreset(preset string, rateMbps float64) (string, error) {
 	p := strings.TrimSpace(preset)
 	if !allowedImpairments[p] {
 		return "", fmt.Errorf("invalid impairment preset: %q", preset)
 	}
-	out, err := exec.Command("bash", "scripts/impair.sh", p).CombinedOutput()
+	if rateMbps <= 0 || math.IsNaN(rateMbps) || math.IsInf(rateMbps, 0) {
+		rateMbps = 100
+	}
+	rateStr := strconv.FormatFloat(rateMbps, 'f', -1, 64)
+	out, err := exec.Command("bash", "scripts/impair.sh", p, rateStr).CombinedOutput()
 	return strings.TrimSpace(string(out)), err
 }
 
@@ -67,7 +73,7 @@ func StartServer(port string) {
 		}
 
 		if cfg.ImpairmentPreset != "" {
-			out, err := applyImpairmentPreset(cfg.ImpairmentPreset)
+			out, err := applyImpairmentPreset(cfg.ImpairmentPreset, cfg.LinkCapacityMbps)
 			if err != nil {
 				log.Printf("warning: impairment preset %q failed (%v): %s", cfg.ImpairmentPreset, err, out)
 			} else if out != "" {
@@ -105,15 +111,25 @@ func StartServer(port string) {
 		}
 
 		preset := strings.TrimSpace(r.URL.Query().Get("preset"))
+		rateMbps := 100.0
+		if rateStr := strings.TrimSpace(r.URL.Query().Get("rate")); rateStr != "" {
+			if parsed, err := strconv.ParseFloat(rateStr, 64); err == nil {
+				rateMbps = parsed
+			}
+		}
 		if preset == "" && r.Body != nil {
 			var body struct {
-				Preset string `json:"preset"`
+				Preset           string  `json:"preset"`
+				LinkCapacityMbps float64 `json:"link_capacity_mbps"`
 			}
 			if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 				http.Error(w, "invalid JSON request body: "+err.Error(), http.StatusBadRequest)
 				return
 			}
 			preset = strings.TrimSpace(body.Preset)
+			if body.LinkCapacityMbps > 0 {
+				rateMbps = body.LinkCapacityMbps
+			}
 		}
 
 		if !allowedImpairments[preset] {
@@ -121,7 +137,7 @@ func StartServer(port string) {
 			return
 		}
 
-		out, err := applyImpairmentPreset(preset)
+		out, err := applyImpairmentPreset(preset, rateMbps)
 		if err != nil {
 			http.Error(w, fmt.Sprintf("failed to apply preset %q: %v (%s)", preset, err, out), http.StatusInternalServerError)
 			return
