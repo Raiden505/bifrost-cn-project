@@ -78,17 +78,95 @@ sudo ip netns exec client_ns ./bifrost --mode=client --port=8080
 Open `http://localhost:8080` from inside `client_ns` (or bridge/forward port `8080` to your host browser).
 
 ### 4. Apply Network Impairment Profiles
-Use the dropdown in the Web UI or run `scripts/impair.sh` directly:
+Use the dropdown in the Web UI or run `scripts/impair.sh` directly. An optional `[rate_mbps]` second argument sets the base link capacity (defaults to `100`; the Web UI automatically forwards **Capacity (Mbps)**):
 
 ```bash
-sudo ./scripts/impair.sh baseline     # 100 Mbps, 2ms RTT, 0% loss (alias: none)
-sudo ./scripts/impair.sh rate10       # 10 Mbps cap, 2ms RTT, 0% loss (alias: bandwidth)
-sudo ./scripts/impair.sh delay50      # 100 Mbps, 100ms RTT, 0% loss (alias: delay)
-sudo ./scripts/impair.sh loss3        # 100 Mbps, 10ms RTT, 3% loss (alias: loss)
-sudo ./scripts/impair.sh congestion   # 20 Mbps, 50ms RTT ±18ms normal jitter, 1.5% loss
-sudo ./scripts/impair.sh bufferbloat  # 15 Mbps bottleneck, deep queue (limit 2000)
-sudo ./scripts/impair.sh status       # Show active tc qdisc rules
+sudo ./scripts/impair.sh baseline [rate_mbps]     # <rate> Mbps, 2ms RTT, 0% loss (alias: none)
+sudo ./scripts/impair.sh rate10                  # 10 Mbps cap, 2ms RTT, 0% loss (alias: bandwidth)
+sudo ./scripts/impair.sh delay50 [rate_mbps]      # <rate> Mbps, 100ms RTT, 0% loss (alias: delay)
+sudo ./scripts/impair.sh loss3 [rate_mbps]        # <rate> Mbps, 10ms RTT, 3% loss (alias: loss)
+sudo ./scripts/impair.sh congestion [rate_mbps]   # 20% of <rate> Mbps (20 Mbps at 100), 50ms RTT ±18ms normal jitter, 1.5% loss
+sudo ./scripts/impair.sh bufferbloat [rate_mbps]  # 15% of <rate> Mbps (15 Mbps at 100), deep queue (limit 2000)
+sudo ./scripts/impair.sh status                   # Show active tc qdisc rules
 ```
+
+## Build & Run on Windows with WSL2 (Network Namespaces + Port Forwarding)
+
+Because `client_ns` is isolated from the WSL root namespace, WSL's automatic `localhost` forwarding to Windows cannot reach port `8080` inside `client_ns` directly. Use `socat` in WSL root to bridge `localhost:8080` into `client_ns`.
+
+### Prerequisites
+- WSL2 distro (e.g., Ubuntu) with `iproute2` (`ip`, `tc`) and kernel `sch_netem` support
+- `socat` inside WSL (`sudo apt update && sudo apt install -y socat`)
+- Go 1.26+ (either on Windows to cross-compile, or inside WSL)
+
+### 1. Build the Linux Binary
+From Windows PowerShell in the repo root (or run `go build -o bifrost main.go` directly inside WSL if Go is installed there):
+```powershell
+$env:GOOS = "linux"; $env:GOARCH = "amd64"; go build -o bifrost main.go; Remove-Item Env:GOOS, Env:GOARCH
+```
+
+### 2. Initialize the Network Namespaces (WSL)
+In a WSL terminal, navigate to the repo root, ensure LF line endings on the bash scripts (in case Git on Windows checked them out with CRLF), and set up `client_ns` (`10.0.0.1`) and `server_ns` (`10.0.0.2`):
+```bash
+sed -i 's/\r$//' scripts/setup_netns.sh scripts/impair.sh
+sudo bash scripts/setup_netns.sh
+```
+*(If `tc` reports that `netem` is not loaded, run `sudo modprobe sch_netem` once and re-run `scripts/setup_netns.sh`.)*
+
+### 3. Start Server, Client, and Port Forwarder
+Open **3 separate WSL terminals** in the repo root:
+
+- **Terminal 1 — Server (`server_ns`):**
+  ```bash
+  sudo ip netns exec server_ns ./bifrost --mode=server
+  ```
+- **Terminal 2 — Client & Web UI (`client_ns`):**
+  ```bash
+  sudo ip netns exec client_ns ./bifrost --mode=client --port=8080
+  ```
+- **Terminal 3 — Port `8080` forwarder (WSL root → `client_ns`):**
+  ```bash
+  sudo socat TCP-LISTEN:8080,fork,reuseaddr 'EXEC:ip netns exec client_ns socat STDIO TCP\:127.0.0.1\:8080'
+  ```
+
+### 4. Open the Dashboard
+Open **`http://localhost:8080`** in a Windows browser, keep **Server IP** as `10.0.0.2`, set **Capacity (Mbps)**, and test any **Network impairment** preset.
+
+> **Rebuilding tip for WSL2 (`/mnt/c`):** Before cross-compiling a new `./bifrost` binary from Windows, stop **both** `server_ns` and `client_ns` processes and run `rm bifrost` inside WSL so WSL2's DrvFs page cache does not serve stale executable pages.
+
+## Build & Run on Windows PowerShell (Two Devices on the Same LAN)
+
+All Bifrost networking (`:9000`, `:9001`, `:9002`, `:8080`) runs natively on Windows. When running on Windows, Linux `tc/netem` impairment presets are skipped (logged as a harmless warning on the server console), while TCP goodput, UDP RTT/jitter/loss probes, Bufferbloat mode, diagnosis, and JSON export all work directly over your physical LAN/Wi-Fi link.
+
+### 1. Build the Windows Executable
+```powershell
+go build -o bifrost.exe main.go
+```
+- **Server PC** only needs `bifrost.exe`.
+- **Client PC** needs `bifrost.exe` and `pkg\web\static\index.html` in the same relative path from the working directory.
+
+### 2. On the Server PC (PowerShell)
+1. Find the Server PC's LAN IPv4 address (e.g., `192.168.1.42`):
+   ```powershell
+   ipconfig
+   ```
+2. Allow the Bifrost server ports through Windows Firewall (run once in an **Administrator** PowerShell):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Bifrost Server TCP" -Direction Inbound -Protocol TCP -LocalPort 9000,9001 -Action Allow
+   New-NetFirewallRule -DisplayName "Bifrost Server UDP" -Direction Inbound -Protocol UDP -LocalPort 9002 -Action Allow
+   ```
+3. Start the server:
+   ```powershell
+   .\bifrost.exe --mode=server
+   ```
+
+### 3. On the Client PC (PowerShell)
+1. From the project root folder, start the client Web UI:
+   ```powershell
+   .\bifrost.exe --mode=client --port=8080
+   ```
+2. Open **`http://localhost:8080`** in a browser on the Client PC.
+3. Set **Server IP** to the Server PC's LAN IPv4 address, set **Capacity (Mbps)** to match your expected LAN/Wi-Fi link speed, leave **Network impairment** on **`None (baseline)`**, and click **Run diagnostic test**.
 
 ## HTTP API
 
@@ -103,7 +181,7 @@ sudo ./scripts/impair.sh status       # Show active tc qdisc rules
     "impairment_preset": "none"
   }
   ```
-- **`POST /api/impair`**: Applies a `tc/netem` preset via `scripts/impair.sh` using either `{"preset": "loss3"}` or `?preset=loss3`.
+- **`POST /api/impair`**: Applies a `tc/netem` preset via `scripts/impair.sh` using either `{"preset": "loss3", "link_capacity_mbps": 250}` or `?preset=loss3&rate=250` (`link_capacity_mbps` / `rate` is optional and defaults to `100`).
 
 ## Testing
 
